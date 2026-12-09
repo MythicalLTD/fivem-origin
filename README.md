@@ -91,10 +91,8 @@ docker compose -f compose.build.yaml up -d --build
 
 | Channel | When | Artifacts |
 | --- | --- | --- |
-| `nightly` | daily cron (03:00 UTC) or manual dispatch | GHCR `:nightly` + Release `nightly` binary |
+| `nightly` | every push to `main` + daily cron + manual | GHCR `:nightly` + rolling Release `nightly` binary |
 | `vX.Y.Z` | git tag | GHCR version tags + Release assets |
-
-Not published on every commit. CI still runs tests on each PR/push.
 
 ```bash
 ./scripts/update-docker.sh          # pull + restart if image changed

@@ -1,6 +1,6 @@
 # Auto-update
 
-Nightly images and binaries publish on a **schedule** (03:00 UTC) or manual `workflow_dispatch`, not on every commit. Releases publish on `v*` tags.
+Nightly images and binaries publish on **every push to `main`**, plus daily cron (03:00 UTC) and manual `workflow_dispatch`. Stable releases publish on `v*` tags.
 
 ## Docker (Compose)
 

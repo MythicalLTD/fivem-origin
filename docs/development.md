@@ -24,10 +24,10 @@ docker compose -f compose.build.yaml up -d
 | Workflow | Trigger | Job |
 | --- | --- | --- |
 | `ci` | PR + push to `main` | fmt, clippy, test (Rust cache) |
-| `nightly` | cron `03:00 UTC` + manual only | GHCR `:nightly` + rolling Release binary |
+| `nightly` | every push to `main` + cron + manual | GHCR `:nightly` + rolling Release binary |
 | `release` | tag `v*` | GHCR version tags + Release binary |
 
-Nightly does **not** run on every commit. Image/binary publishes use GHA + registry `buildcache`.
+Image/binary publishes use GHA + registry `buildcache`.
 
 Dependabot updates Cargo, Actions, and Docker base images weekly/monthly (see `.github/dependabot.yml`).
 

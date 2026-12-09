@@ -45,10 +45,13 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - id: image
+        run: echo "name=ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: ${{ steps.image.outputs.name }}
           tags: |
             type=raw,value=nightly
             type=raw,value=nightly-{{date 'YYYYMMDD'}}
@@ -63,10 +66,10 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: |
             type=gha
-            type=registry,ref=ghcr.io/${{ github.repository }}:buildcache
+            type=registry,ref=${{ steps.image.outputs.name }}:buildcache
           cache-to: |
             type=gha,mode=max
-            type=registry,ref=ghcr.io/${{ github.repository }}:buildcache,mode=max
+            type=registry,ref=${{ steps.image.outputs.name }}:buildcache,mode=max
 
       - name: nightly release
         env:
@@ -76,7 +79,7 @@ jobs:
           gh release create nightly \
             --target "${{ github.sha }}" \
             --title "nightly" \
-            --notes "Rolling nightly build $(date -u +%Y-%m-%dT%H:%MZ). Docker: \`ghcr.io/${{ github.repository }}:nightly\`." \
+            --notes "Rolling nightly build $(date -u +%Y-%m-%dT%H:%MZ). Docker: \`${{ steps.image.outputs.name }}:nightly\`." \
             --prerelease \
             --latest=false \
             dist/fivem-origin-linux-amd64 \

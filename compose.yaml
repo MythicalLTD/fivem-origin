@@ -1,6 +1,6 @@
 services:
   fivem-origin:
-    image: ${FIVEM_ORIGIN_IMAGE:-ghcr.io/OWNER/fivem-origin}:${FIVEM_ORIGIN_TAG:-nightly}
+    image: ${FIVEM_ORIGIN_IMAGE:-ghcr.io/mythicalltd/fivem-origin}:${FIVEM_ORIGIN_TAG:-nightly}
     pull_policy: always
     restart: unless-stopped
     env_file: .env

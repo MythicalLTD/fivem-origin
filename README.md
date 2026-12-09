@@ -33,9 +33,9 @@ Game traffic on UDP/TCP `30120` stays direct to FXServer.
 
 ```bash
 mkdir -p /opt/fivem-origin && cd /opt/fivem-origin
-curl -fsSLO https://raw.githubusercontent.com/OWNER/fivem-origin/main/compose.yaml
-curl -fsSLO https://raw.githubusercontent.com/OWNER/fivem-origin/main/.env.example
-curl -fsSLO https://raw.githubusercontent.com/OWNER/fivem-origin/main/config.example.toml
+curl -fsSLO https://raw.githubusercontent.com/MythicalLLTD/fivem-origin/main/compose.yaml
+curl -fsSLO https://raw.githubusercontent.com/MythicalLLTD/fivem-origin/main/.env.example
+curl -fsSLO https://raw.githubusercontent.com/MythicalLLTD/fivem-origin/main/config.example.toml
 cp .env.example .env
 cp config.example.toml config.toml
 ```
@@ -44,7 +44,7 @@ Or clone the repo and use the files in place.
 
 **3. Edit** `.env` and `config.toml`:
 
-- `FIVEM_ORIGIN_IMAGE=ghcr.io/<owner>/fivem-origin`
+- `FIVEM_ORIGIN_IMAGE=ghcr.io/MythicalLLTD/fivem-origin`
 - `FIVEM_ORIGIN_TAG=nightly` (or a release like `0.3.0`)
 - `FIVEM_ORIGIN_ADMIN_TOKEN=` at least 16 random characters
 - `upstream` / `FIVEM_ORIGIN_UPSTREAM` = `http://<game-host>:30120`
@@ -96,7 +96,7 @@ docker compose -f compose.build.yaml up -d --build
 
 ```bash
 ./scripts/update-docker.sh          # pull + restart if image changed
-FIVEM_ORIGIN_REPO=owner/fivem-origin ./scripts/update-binary.sh
+FIVEM_ORIGIN_REPO=MythicalLLTD/fivem-origin ./scripts/update-binary.sh
 ```
 
 See [updates.md](docs/updates.md) for systemd timers.

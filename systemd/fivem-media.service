@@ -1,0 +1,16 @@
+[Unit]
+Description=fivem-origin UI media static root
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/fivem-origin
+ExecStart=/usr/local/bin/fivem-origin serve-media --root /var/lib/fivem-media --listen 10.0.0.70:8882
+Restart=on-failure
+RestartSec=2
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

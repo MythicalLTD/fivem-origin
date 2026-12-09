@@ -1,0 +1,27 @@
+services:
+  fivem-origin:
+    image: ${FIVEM_ORIGIN_IMAGE:-ghcr.io/OWNER/fivem-origin}:${FIVEM_ORIGIN_TAG:-nightly}
+    pull_policy: always
+    restart: unless-stopped
+    env_file: .env
+    mem_limit: ${FIVEM_ORIGIN_MEM_LIMIT:-1g}
+    memswap_limit: ${FIVEM_ORIGIN_MEM_LIMIT:-1g}
+    pids_limit: ${FIVEM_ORIGIN_PIDS_LIMIT:-512}
+    volumes:
+      - ./config.toml:/etc/fivem-origin/config.toml:ro
+      - origin-cache:/var/cache/fivem-origin
+    ports:
+      - "127.0.0.1:8880:8880"
+      - "${FIVEM_ORIGIN_ADMIN_BIND:-10.0.0.67}:${FIVEM_ORIGIN_ADMIN_PORT:-8881}:9090"
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+volumes:
+  origin-cache:

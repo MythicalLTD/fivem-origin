@@ -1,0 +1,13 @@
+[Unit]
+Description=Update fivem-origin binary from GitHub Releases
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=FIVEM_ORIGIN_REPO=OWNER/fivem-origin
+Environment=FIVEM_ORIGIN_CHANNEL=latest
+Environment=FIVEM_ORIGIN_BIN_DIR=/usr/local/bin
+Environment=FIVEM_ORIGIN_SERVICE=fivem-media.service
+EnvironmentFile=-/etc/fivem-origin/update.env
+ExecStart=/usr/local/lib/fivem-origin/update-binary.sh

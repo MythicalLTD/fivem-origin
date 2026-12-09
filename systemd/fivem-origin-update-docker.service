@@ -1,0 +1,10 @@
+[Unit]
+Description=Update fivem-origin Docker image
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/fivem-origin
+EnvironmentFile=-/opt/fivem-origin/.env
+ExecStart=/opt/fivem-origin/scripts/update-docker.sh

@@ -1,0 +1,12 @@
+/target/
+/dist/
+/config.toml
+.env
+*.log
+*.tmp
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+.direnv/

@@ -1,0 +1,13 @@
+/target/
+/dist/
+/.git/
+/.github/
+/.idea/
+/.vscode/
+/*.md
+/.env
+/config.toml
+**/*.log
+**/*.tmp
+**/*~
+**/.DS_Store

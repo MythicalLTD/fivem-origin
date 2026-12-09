@@ -1,0 +1,47 @@
+listen = "0.0.0.0:8880"
+admin_listen = "0.0.0.0:9090"
+upstream = "http://10.0.0.70:30120"
+path_prefix = "/files"
+cache_control = "public, max-age=31536000"
+allow = []
+max_upstream_concurrency = 16
+queue_timeout_secs = 30
+coalesce_wait_secs = 120
+upstream_connect_timeout_secs = 5
+upstream_response_timeout_secs = 30
+forward_header_prefixes = ["x-citizenfx", "x-cfx"]
+log_request_headers = true
+
+[cache]
+enabled = true
+dir = "/var/cache/fivem-origin"
+max_size_mb = 20480
+max_object_mb = 512
+memory_mb = 256
+memory_object_kb = 2048
+
+[cloudflare]
+mode = "none"
+public_host = "cdn.example.com"
+
+[guard]
+require_hash = false
+verify_hash = true
+known_hash_ttl_secs = 120
+trusted_proxies = ["127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
+client_ip_header = "cf-connecting-ip"
+rate_limit_per_sec = 100.0
+rate_limit_burst = 400.0
+miss_limit_per_sec = 20.0
+miss_limit_burst = 200.0
+negative_ttl_secs = 30
+negative_max_entries = 100000
+max_upstream_queue = 256
+
+[media]
+enabled = true
+path_prefix = "/media"
+upstream = "http://10.0.0.70:8882"
+upstream_strip_prefix = true
+cache_control = "public, max-age=31536000"
+cors_allow_origin = "*"

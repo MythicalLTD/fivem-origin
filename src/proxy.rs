@@ -414,6 +414,7 @@ async fn respond_from_fill(
         apply_cors(&mut headers, origin);
     }
     mark(&mut headers, "MISS");
+    headers.remove(header::CONTENT_LENGTH);
 
     let stream = futures_util::stream::unfold(rx, |mut rx| async move {
         match rx.recv().await? {

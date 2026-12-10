@@ -24,7 +24,7 @@ pub struct GuardConfig {
     pub negative_ttl_secs: u64,
     pub negative_max_entries: usize,
     pub max_upstream_queue: usize,
-    pub verify_hash: bool,
+    pub verify_hash: Option<bool>,
     pub known_hash_ttl_secs: u64,
 }
 
@@ -47,7 +47,7 @@ impl Default for GuardConfig {
             negative_ttl_secs: 30,
             negative_max_entries: 100_000,
             max_upstream_queue: 256,
-            verify_hash: true,
+            verify_hash: None,
             known_hash_ttl_secs: 120,
         }
     }
@@ -99,20 +99,12 @@ pub fn canonical_media_path_and_query(path: &str, query: Option<&str>) -> Canoni
     }
 }
 
-pub fn requested_hash(path_and_query: &str) -> Option<&str> {
-    path_and_query.split_once("?hash=").map(|(_, h)| h)
-}
-
-pub fn is_sha1_hex(h: &str) -> bool {
-    h.len() == 40 && h.bytes().all(|b| b.is_ascii_hexdigit())
-}
-
-pub struct KnownHashes {
+pub struct RecentFills {
     ttl: Duration,
     entries: Mutex<HashMap<String, (String, Instant)>>,
 }
 
-impl KnownHashes {
+impl RecentFills {
     pub fn new(ttl_secs: u64) -> Self {
         Self {
             ttl: Duration::from_secs(ttl_secs),
@@ -120,20 +112,19 @@ impl KnownHashes {
         }
     }
 
-    pub fn is_known_wrong(&self, path: &str, hash: &str) -> bool {
+    pub fn key_for(&self, path: &str) -> Option<String> {
         let map = self.entries.lock().unwrap();
-        match map.get(path) {
-            Some((known, at)) => known != hash && at.elapsed() < self.ttl,
-            None => false,
-        }
+        map.get(path)
+            .filter(|(_, at)| at.elapsed() < self.ttl)
+            .map(|(key, _)| key.clone())
     }
 
-    pub fn record(&self, path: &str, hash: &str) {
+    pub fn record(&self, path: &str, key: &str) {
         let mut map = self.entries.lock().unwrap();
         if map.len() >= 200_000 {
             map.clear();
         }
-        map.insert(path.to_owned(), (hash.to_owned(), Instant::now()));
+        map.insert(path.to_owned(), (key.to_owned(), Instant::now()));
     }
 
     pub fn clear(&self) {

@@ -89,7 +89,7 @@ async fn stats(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Respon
         "guard": {
             "tracked_clients": state.limiter_all.tracked(),
             "negative_entries": state.negative.len(),
-            "known_hashes": state.known_hashes.len(),
+            "known_hashes": state.recent_fills.len(),
             "upstream_waiting": state.upstream_waiting.load(std::sync::atomic::Ordering::Relaxed),
             "rate_limit_per_sec": state.config.guard.rate_limit_per_sec,
             "miss_limit_per_sec": state.config.guard.miss_limit_per_sec,
@@ -111,7 +111,7 @@ async fn upstream_online(state: &AppState) -> bool {
 
 pub async fn run_purge(state: &AppState, request: &PurgeRequest) -> PurgeResult {
     state.negative.clear();
-    state.known_hashes.clear();
+    state.recent_fills.clear();
     let media_resources: Vec<String> = request
         .prefixes
         .iter()

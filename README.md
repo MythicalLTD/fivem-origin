@@ -8,7 +8,7 @@ Caching HTTP origin for [FiveM](https://fivem.net) / FXServer. Put it behind Clo
 
 | Path | Upstream | Cache key bust |
 | --- | --- | --- |
-| `/files/resources/<res>/<file>?hash=<sha1>` | FXServer | content SHA1 |
+| `/files/resources/<res>/<file>?hash=<sha1>` | FXServer | path + `hash` |
 | `/media/<path>?v=<n>` | static files on the game host | version query |
 
 ```

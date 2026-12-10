@@ -16,8 +16,7 @@ use crate::AppState;
 use crate::cache::Hit;
 use crate::fill::{self, FillJob, FillMsg, Join};
 use crate::guard::{
-    Canonical, canonical_media_path_and_query, canonical_path_and_query, client_ip, is_sha1_hex,
-    requested_hash,
+    Canonical, canonical_media_path_and_query, canonical_path_and_query, client_ip,
 };
 use crate::headers::{
     apply_cache_policy, apply_cors, filter_response_headers, mark, restore,
@@ -173,21 +172,12 @@ pub async fn handle(
     );
     let key = cache_key(&path_and_query);
 
-    let expected_hash = if is_media {
-        None
-    } else {
-        requested_hash(&path_and_query)
-            .filter(|h| cfg.guard.verify_hash && is_sha1_hex(h))
-            .map(str::to_owned)
-    };
+    let has_hash = !is_media && path_and_query.contains("?hash=");
 
     let cache = state.cache.clone();
     if let Some(cache) = &cache
         && let Some(hit) = cache.lookup(&key)
     {
-        if let Some(h) = expected_hash.as_deref() {
-            state.known_hashes.record(path, h);
-        }
         match serve_hit(&state, &key, hit, headers, is_head).await {
             Some(resp) => {
                 Metrics::inc(&state.metrics.hits);
@@ -202,11 +192,16 @@ pub async fn handle(
         }
     }
 
-    if let Some(h) = expected_hash.as_deref()
-        && state.known_hashes.is_known_wrong(path, h)
+    if has_hash
+        && let Some(cache) = &cache
+        && let Some(recent) = state.recent_fills.key_for(path)
+        && let Some(hit) = cache.lookup(&recent)
+        && let Some(mut resp) = serve_cached(&state, &recent, hit, headers, is_head, "REUSED").await
     {
         Metrics::inc(&state.metrics.hash_mismatches);
-        return plain(StatusCode::NOT_FOUND, "not found\n");
+        resp.headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        return resp;
     }
 
     if state.negative.contains(&key) {
@@ -240,12 +235,11 @@ pub async fn handle(
         generation: cache.generation(&resource),
         resource,
         path: path.to_owned(),
-        expected_hash: expected_hash.clone(),
         headers: upstream_request_headers(headers, &cfg.forward_header_prefixes, false),
     };
 
-    if expected_hash.is_some() {
-        return verified_fill(
+    if has_hash {
+        return fill_then_serve(
             &state,
             &cache,
             job,
@@ -321,7 +315,7 @@ fn policy_for_resource<'a>(state: &'a AppState, resource: &str) -> (&'a str, Opt
 }
 
 #[allow(clippy::too_many_arguments)]
-async fn verified_fill(
+async fn fill_then_serve(
     state: &Arc<AppState>,
     cache: &crate::cache::DiskCache,
     job: FillJob,
@@ -350,11 +344,6 @@ async fn verified_fill(
     }
     if state.negative.contains(key) {
         Metrics::inc(&state.metrics.negative_hits);
-        return plain(StatusCode::NOT_FOUND, "not found\n");
-    }
-    if let Some(h) = requested_hash(path_and_query)
-        && state.known_hashes.is_known_wrong(path, h)
-    {
         return plain(StatusCode::NOT_FOUND, "not found\n");
     }
     let (cache_control, cors) = policy_for_resource(state, &job_resource_hint(state, path));

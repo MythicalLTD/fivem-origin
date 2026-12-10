@@ -35,7 +35,8 @@ async fn miss_then_hit_from_disk() {
         p.url
     ))
     .await;
-    assert_eq!(cache_state(&other_query), "MISS");
+    assert_eq!(cache_state(&other_query), "REUSED");
+    assert_eq!(up.count("res/resource.rpf"), 1);
 }
 
 #[tokio::test]

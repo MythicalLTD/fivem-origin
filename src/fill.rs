@@ -10,7 +10,6 @@ use crate::AppState;
 use crate::cache::{Generation, Meta, now_secs};
 use crate::headers::{filter_response_headers, storable};
 use crate::metrics::Metrics;
-use sha1::{Digest, Sha1};
 
 pub enum FillMsg {
     Head {
@@ -31,7 +30,6 @@ pub struct FillJob {
     pub headers: HeaderMap,
     pub generation: Generation,
     pub path: String,
-    pub expected_hash: Option<String>,
 }
 
 pub enum Join {
@@ -193,7 +191,6 @@ async fn fill(state: &Arc<AppState>, job: &FillJob, mut tx: Option<mpsc::Sender<
     };
 
     let mut written: u64 = 0;
-    let mut hasher = job.expected_hash.as_ref().map(|_| Sha1::new());
     let mut stream = response.bytes_stream();
     while let Some(chunk) = stream.next().await {
         let chunk = match chunk {
@@ -207,9 +204,6 @@ async fn fill(state: &Arc<AppState>, job: &FillJob, mut tx: Option<mpsc::Sender<
             }
         };
         written += chunk.len() as u64;
-        if let Some(h) = hasher.as_mut() {
-            h.update(&chunk);
-        }
         Metrics::add(&state.metrics.bytes_from_upstream, chunk.len() as u64);
         if let Some(f) = file.as_mut() {
             let too_big = written > cache.max_object();
@@ -220,23 +214,7 @@ async fn fill(state: &Arc<AppState>, job: &FillJob, mut tx: Option<mpsc::Sender<
             }
         }
         send(&mut tx, FillMsg::Chunk(chunk)).await;
-        if tx.is_none() && !store && hasher.is_none() {
-            return false;
-        }
-    }
-
-    if let (Some(h), Some(expected)) = (hasher, job.expected_hash.as_deref())
-        && status == StatusCode::OK
-    {
-        let actual = hex::encode(h.finalize());
-        state.known_hashes.record(&job.path, &actual);
-        if actual != expected {
-            Metrics::inc(&state.metrics.hash_mismatches);
-            state.negative.insert(&job.key);
-            tracing::warn!(uri = %job.path_and_query, %actual, "hash mismatch, not stored");
-            send(&mut tx, FillMsg::Abort).await;
-            drop(file);
-            tokio::fs::remove_file(&tmp).await.ok();
+        if tx.is_none() && !store {
             return false;
         }
     }
@@ -262,6 +240,7 @@ async fn fill(state: &Arc<AppState>, job: &FillJob, mut tx: Option<mpsc::Sender<
     };
     match cache.commit(&job.key, meta, &tmp, job.generation) {
         Ok(true) => {
+            state.recent_fills.record(&job.path, &job.key);
             Metrics::inc(&state.metrics.objects_stored);
             tracing::info!(uri = %job.path_and_query, size = written, "cached");
             true

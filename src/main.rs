@@ -84,6 +84,10 @@ async fn serve(config_arg: Option<String>) -> Result<()> {
     let config_path = config_arg.or_else(|| std::env::var(CONFIG_ENV).ok());
     let config = Config::load(config_path.as_deref())?;
 
+    if config.guard.verify_hash.is_some() {
+        tracing::warn!("guard.verify_hash is ignored, remove it from the config");
+    }
+
     let listen = config.listen;
     let admin_listen = config.admin_listen;
     tracing::info!(

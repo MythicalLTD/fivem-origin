@@ -14,7 +14,6 @@ ipnet = "2"
 reqwest = { version = "0.13", default-features = false, features = ["stream", "rustls", "http2", "json"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-sha1 = "0.11"
 sha2 = "0.11"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time", "fs", "io-util"] }
 tokio-util = { version = "0.7", features = ["io"] }

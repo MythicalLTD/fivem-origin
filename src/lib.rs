@@ -23,7 +23,7 @@ use axum::Router;
 use axum::routing::get;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore, watch};
 
-use guard::{KnownHashes, NegativeCache, RateLimiter, enter_queue};
+use guard::{NegativeCache, RateLimiter, RecentFills, enter_queue};
 
 pub use allow::Allowlist;
 pub use cache::DiskCache;
@@ -46,7 +46,7 @@ pub struct AppState {
     pub negative: NegativeCache,
     pub upstream_waiting: AtomicUsize,
     pub memory: Option<memory::MemoryTier>,
-    pub known_hashes: KnownHashes,
+    pub recent_fills: RecentFills,
 }
 
 impl AppState {
@@ -75,7 +75,7 @@ impl AppState {
         let trusted = Allowlist::from_entries(&g.trusted_proxies)?;
         let limiter_all = RateLimiter::new(g.rate_limit_per_sec, g.rate_limit_burst);
         let limiter_miss = RateLimiter::new(g.miss_limit_per_sec, g.miss_limit_burst);
-        let config_known_ttl = g.known_hash_ttl_secs;
+        let recent_fills = RecentFills::new(g.known_hash_ttl_secs);
         let negative = NegativeCache::new(g.negative_ttl_secs, g.negative_max_entries);
         let memory = (config.cache.enabled && config.cache.memory_mb > 0).then(|| {
             memory::MemoryTier::new(
@@ -98,7 +98,7 @@ impl AppState {
             negative,
             upstream_waiting: AtomicUsize::new(0),
             memory,
-            known_hashes: KnownHashes::new(config_known_ttl),
+            recent_fills,
         })
     }
 

@@ -44,8 +44,9 @@ See [hardening.md](hardening.md) for rate limits, miss caps, and how `memory_mb`
 | `cloudflare.public_host` | bare hostname | e.g. `cdn.example.com` |
 | `media.enabled` | `false` in image | Turn on for UI assets |
 | `media.upstream` | static media HTTP root | e.g. `http://10.0.0.70:8882` |
-| `guard.require_hash` | `false` in examples | FX files still verify when hash present |
-| `guard.verify_hash` | `true` | SHA1 check on `/files` fills |
+| `guard.require_hash` | `false` in examples | Reject `/files` requests without a hash |
+| `guard.known_hash_ttl_secs` | `120` | After a `/files` fill, other hashes for the same path reuse that body for this long instead of hitting FXServer |
+| `guard.verify_hash` | ignored | Accepted for old configs. FXServer serves packed stream files whose SHA1 differs from `?hash=`, so the body cannot be checked against it |
 
 ## Compose files
 

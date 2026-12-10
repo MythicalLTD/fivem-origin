@@ -160,40 +160,31 @@ async fn stats_expose_traffic_and_resources() {
     assert!(body["guard"]["tracked_clients"].as_u64().unwrap() >= 1);
 }
 
-fn sha1_hex(data: &[u8]) -> String {
-    use sha1::{Digest, Sha1};
-    hex::encode(Sha1::digest(data))
-}
-
 #[tokio::test]
-async fn content_hash_is_verified() {
-    let (p, up, _d) = proxy_with(|_| {}).await;
-    let good = sha1_hex(&payload(1000));
-    let wrong = "0".repeat(40);
+async fn packed_files_are_served_when_the_hash_differs_from_the_body() {
+    let (p, up, _d) = proxy_with(|c| c.guard.verify_hash = Some(true)).await;
     let base = format!("{}/files/resources/res/resource.rpf", p.url);
+    let raw = "a".repeat(40);
+    let good = "b".repeat(40);
 
-    let w = get(&format!("{base}?hash={wrong}")).await;
-    assert_eq!(w.status(), 404);
-    assert_eq!(w.headers()["cache-control"], "no-store");
-    assert_eq!(up.count("res/resource.rpf"), 1);
-    assert_eq!(p.state.cache.as_ref().unwrap().stats().objects, 0);
-
-    assert_eq!(get(&format!("{base}?hash={wrong}")).await.status(), 404);
+    let first = get(&format!("{base}?hash={raw}")).await;
+    assert_eq!(first.status(), 200);
+    assert_eq!(cache_state(&first), "MISS");
+    assert_eq!(first.bytes().await.unwrap().to_vec(), payload(1000));
     assert_eq!(
-        get(&format!("{base}?hash={}", "1".repeat(40)))
-            .await
-            .status(),
-        404
+        cache_state(&get(&format!("{base}?hash={raw}")).await),
+        "HIT"
     );
-    assert_eq!(up.count("res/resource.rpf"), 1);
 
-    let ok = get(&format!("{base}?hash={good}")).await;
-    assert_eq!(ok.status(), 200);
-    assert_eq!(cache_state(&ok), "MISS");
-    assert_eq!(ok.bytes().await.unwrap().to_vec(), payload(1000));
-    let hit = get(&format!("{base}?hash={good}")).await;
-    assert_eq!(cache_state(&hit), "HIT");
-    assert_eq!(up.count("res/resource.rpf"), 2);
+    for c in ["1", "2", "3"] {
+        let r = get(&format!("{base}?hash={}", c.repeat(40))).await;
+        assert_eq!(r.status(), 200);
+        assert_eq!(cache_state(&r), "REUSED");
+        assert_eq!(r.headers()["cache-control"], "no-store");
+        assert_eq!(r.bytes().await.unwrap().to_vec(), payload(1000));
+    }
+    assert_eq!(up.count("res/resource.rpf"), 1);
+    assert_eq!(p.state.cache.as_ref().unwrap().stats().objects, 1);
 
     client()
         .post(format!("{}/purge", p.admin))
@@ -202,9 +193,6 @@ async fn content_hash_is_verified() {
         .send()
         .await
         .unwrap();
-    let after = get(&format!("{base}?hash={}", "2".repeat(40))).await;
-    assert_eq!(after.status(), 404);
-    assert_eq!(up.count("res/resource.rpf"), 3);
 
     let concurrent: Vec<_> = (0..10)
         .map(|_| {
@@ -218,5 +206,17 @@ async fn content_hash_is_verified() {
     for t in concurrent {
         assert_eq!(t.await.unwrap(), (200, 1000));
     }
-    assert_eq!(up.count("res/resource.rpf"), 4);
+    assert_eq!(up.count("res/resource.rpf"), 2);
+}
+
+#[tokio::test]
+async fn a_new_hash_is_fetched_once_the_reuse_window_passes() {
+    let (p, up, _d) = proxy_with(|c| c.guard.known_hash_ttl_secs = 0).await;
+    let base = format!("{}/files/resources/res/resource.rpf", p.url);
+    for c in ["a", "b"] {
+        let r = get(&format!("{base}?hash={}", c.repeat(40))).await;
+        assert_eq!(r.status(), 200);
+        assert_eq!(cache_state(&r), "MISS");
+    }
+    assert_eq!(up.count("res/resource.rpf"), 2);
 }

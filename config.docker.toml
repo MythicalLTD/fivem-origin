@@ -26,7 +26,6 @@ public_host = "cdn.example.com"
 
 [guard]
 require_hash = false
-verify_hash = true
 known_hash_ttl_secs = 120
 trusted_proxies = ["127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
 client_ip_header = "cf-connecting-ip"
